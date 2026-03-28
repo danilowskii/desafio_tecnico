@@ -7,6 +7,19 @@
 # General application configuration
 import Config
 
+config :realtime_state_engine, :scopes,
+  user: [
+    default: true,
+    module: RealtimeStateEngine.Accounts.Scope,
+    assign_key: :current_scope,
+    access_path: [:user, :id],
+    schema_key: :user_id,
+    schema_type: :id,
+    schema_table: :users,
+    test_data_fixture: RealtimeStateEngine.AccountsFixtures,
+    test_setup_helper: :register_and_log_in_user
+  ]
+
 config :realtime_state_engine,
   ecto_repos: [RealtimeStateEngine.Repo],
   generators: [timestamp_type: :utc_datetime]
