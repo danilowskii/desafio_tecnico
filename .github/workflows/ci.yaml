@@ -21,8 +21,8 @@ jobs:
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
-          elixir-version: 1.18.3
-          otp-version: 27.0
+          elixir-version: 1.18
+          otp-version: 27
 
       - name: Restore dependencies cache
         uses: actions/cache@v3
@@ -35,10 +35,10 @@ jobs:
         run: mix deps.get
 
       - name: Check Formatting
-        run: mix formato --check-formatted
+        run: mix format --check-formatted
 
-      - name: Compile with warnings as erros
-        run: mix compile -- warnings-as-erros
+      - name: Compile with warnings as errors
+        run: mix compile -- warnings-as-errors
 
       - name: Run tests
         run: mix test
