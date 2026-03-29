@@ -1,47 +1,44 @@
 name: CI
 
-on: 
-    push: 
-        branches:
-            [ "main" ]
-    pull_request: 
-        branches: 
-            [ "main" ]
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
 
-permissions: 
-    contents: read
+permissions:
+  contents: read
 
-jobs: 
-    test:
-        name: Build and Test
-        runs-on: ubuntu-latest
+jobs:
+  test:
+    name: Build and Test
+    runs-on: ubuntu-latest
 
-        steps:
-        - name: Checkout code
+    steps:
+      - name: Checkout code
         uses: actions/checkout@v4
 
-        - name: Set up Elixir
+      - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
-            elixir-version: 1.18.3
-            otp-version: 27.0
+          elixir-version: 1.18.3
+          otp-version: 27.0
 
-        - name: Restore dependencies cache
-        uses: action/cache@v3
-        with: 
-            path: deps
-            key: ${{ runner.os }}-mix-${{  hashFiles('**/mix.lock') }}
-            restore-keys: ${{ runner.os }}-mix-
+      - name: Restore dependencies cache
+        uses: actions/cache@v3
+        with:
+          path: deps
+          key: ${{ runner.os }}-mix-${{  hashFiles('**/mix.lock') }}
+          restore-keys: ${{ runner.os }}-mix-
 
-        - name: Install dependencies
+      - name: Install dependencies
         run: mix deps.get
 
-        - name: Check Formatting
+      - name: Check Formatting
         run: mix formato --check-formatted
 
-        - name: Compile with warnings as erros
+      - name: Compile with warnings as erros
         run: mix compile -- warnings-as-erros
 
-        - name: Run tests
+      - name: Run tests
         run: mix test
-
