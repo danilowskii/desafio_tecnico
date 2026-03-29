@@ -5,16 +5,17 @@ defmodule RealtimeStateEngine.Telemetry.Node do
   schema "nodes" do
     field :machine_identifier, :string
     field :location, :string
-    field :user_id, :id
+
+    has_one :node_metric, RealtimeStateEngine.Telemetry.NodeMetric
 
     timestamps(type: :utc_datetime)
   end
 
   @doc false
-  def changeset(node, attrs, user_scope) do
+  def changeset(node, attrs) do
     node
     |> cast(attrs, [:machine_identifier, :location])
-    |> validate_required([:machine_identifier, :location])
-    |> put_change(:user_id, user_scope.user.id)
+    |> validate_required([:machine_identifier])
+    |> unique_constraint(:machine_identifier)
   end
 end

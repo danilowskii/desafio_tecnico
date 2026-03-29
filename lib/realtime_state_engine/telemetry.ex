@@ -1,286 +1,90 @@
 defmodule RealtimeStateEngine.Telemetry do
   @moduledoc """
-  The Telemetry context.
+  Contexto de Telemetria — gerencia o cadastro de sensores (Nodes)
+  e o estado consolidado das métricas (NodeMetrics) no banco de dados.
+
+  Este contexto é a camada de persistência. O fluxo quente de eventos
+  passa pelo GenServer + ETS, não por aqui.
   """
 
   import Ecto.Query, warn: false
   alias RealtimeStateEngine.Repo
+  alias RealtimeStateEngine.Telemetry.{Node, NodeMetric}
 
-  alias RealtimeStateEngine.Telemetry.Node
-  alias RealtimeStateEngine.Accounts.Scope
+  # ---------------------------------------------------------------------------
+  # NODES — Cadastro de sensores
+  # ---------------------------------------------------------------------------
 
-  @doc """
-  Subscribes to scoped notifications about any node changes.
-
-  The broadcasted messages match the pattern:
-
-    * {:created, %Node{}}
-    * {:updated, %Node{}}
-    * {:deleted, %Node{}}
-
-  """
-  def subscribe_nodes(%Scope{} = scope) do
-    key = scope.user.id
-
-    Phoenix.PubSub.subscribe(RealtimeStateEngine.PubSub, "user:#{key}:nodes")
+  @doc "Lista todos os sensores cadastrados."
+  def list_nodes do
+    Repo.all(Node)
   end
 
-  defp broadcast_node(%Scope{} = scope, message) do
-    key = scope.user.id
+  @doc "Busca um sensor pelo ID. Lança exceção se não existir."
+  def get_node!(id), do: Repo.get!(Node, id)
 
-    Phoenix.PubSub.broadcast(RealtimeStateEngine.PubSub, "user:#{key}:nodes", message)
+  @doc "Busca um sensor pelo machine_identifier."
+  def get_node_by_identifier(machine_identifier) do
+    Repo.get_by(Node, machine_identifier: machine_identifier)
   end
 
-  @doc """
-  Returns the list of nodes.
-
-  ## Examples
-
-      iex> list_nodes(scope)
-      [%Node{}, ...]
-
-  """
-  def list_nodes(%Scope{} = scope) do
-    Repo.all_by(Node, user_id: scope.user.id)
+  @doc "Cria um novo sensor."
+  def create_node(attrs \\ %{}) do
+    %Node{}
+    |> Node.changeset(attrs)
+    |> Repo.insert()
   end
 
-  @doc """
-  Gets a single node.
-
-  Raises `Ecto.NoResultsError` if the Node does not exist.
-
-  ## Examples
-
-      iex> get_node!(scope, 123)
-      %Node{}
-
-      iex> get_node!(scope, 456)
-      ** (Ecto.NoResultsError)
-
-  """
-  def get_node!(%Scope{} = scope, id) do
-    Repo.get_by!(Node, id: id, user_id: scope.user.id)
+  @doc "Atualiza um sensor existente."
+  def update_node(%Node{} = node, attrs) do
+    node
+    |> Node.changeset(attrs)
+    |> Repo.update()
   end
 
-  @doc """
-  Creates a node.
+  @doc "Remove um sensor."
+  def delete_node(%Node{} = node) do
+    Repo.delete(node)
+  end
 
-  ## Examples
+  @doc "Retorna um changeset vazio para formulários."
+  def change_node(%Node{} = node, attrs \\ %{}) do
+    Node.changeset(node, attrs)
+  end
 
-      iex> create_node(scope, %{field: value})
-      {:ok, %Node{}}
+  # ---------------------------------------------------------------------------
+  # NODE METRICS — Estado consolidado de cada sensor
+  # ---------------------------------------------------------------------------
 
-      iex> create_node(scope, %{field: bad_value})
-      {:error, %Ecto.Changeset{}}
+  @doc "Lista todas as métricas com o sensor pré-carregado."
+  def list_node_metrics do
+    NodeMetric
+    |> Repo.all()
+    |> Repo.preload(:node)
+  end
 
-  """
-  def create_node(%Scope{} = scope, attrs) do
-    with {:ok, node = %Node{}} <-
-           %Node{}
-           |> Node.changeset(attrs, scope)
-           |> Repo.insert() do
-      broadcast_node(scope, {:created, node})
-      {:ok, node}
-    end
+  @doc "Busca a métrica de um sensor específico pelo node_id."
+  def get_node_metric_by_node(node_id) do
+    Repo.get_by(NodeMetric, node_id: node_id)
   end
 
   @doc """
-  Updates a node.
+  Upsert do estado consolidado de um sensor.
 
-  ## Examples
-
-      iex> update_node(scope, node, %{field: new_value})
-      {:ok, %Node{}}
-
-      iex> update_node(scope, node, %{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
+  Chamado pelo Write-Behind Worker a cada flush do ETS para o SQLite.
+  Se já existe uma métrica para esse node_id, atualiza. Se não, cria.
   """
-  def update_node(%Scope{} = scope, %Node{} = node, attrs) do
-    true = node.user_id == scope.user.id
-
-    with {:ok, node = %Node{}} <-
-           node
-           |> Node.changeset(attrs, scope)
-           |> Repo.update() do
-      broadcast_node(scope, {:updated, node})
-      {:ok, node}
-    end
+  def upsert_node_metric(attrs) do
+    %NodeMetric{}
+    |> NodeMetric.changeset(attrs)
+    |> Repo.insert(
+      on_conflict: {:replace, [:status, :total_events_processed, :last_payload, :last_seen_at, :updated_at]},
+      conflict_target: :node_id
+    )
   end
 
-  @doc """
-  Deletes a node.
-
-  ## Examples
-
-      iex> delete_node(scope, node)
-      {:ok, %Node{}}
-
-      iex> delete_node(scope, node)
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def delete_node(%Scope{} = scope, %Node{} = node) do
-    true = node.user_id == scope.user.id
-
-    with {:ok, node = %Node{}} <-
-           Repo.delete(node) do
-      broadcast_node(scope, {:deleted, node})
-      {:ok, node}
-    end
-  end
-
-  @doc """
-  Returns an `%Ecto.Changeset{}` for tracking node changes.
-
-  ## Examples
-
-      iex> change_node(scope, node)
-      %Ecto.Changeset{data: %Node{}}
-
-  """
-  def change_node(%Scope{} = scope, %Node{} = node, attrs \\ %{}) do
-    true = node.user_id == scope.user.id
-
-    Node.changeset(node, attrs, scope)
-  end
-
-  alias RealtimeStateEngine.Telemetry.NodeMetric
-  alias RealtimeStateEngine.Accounts.Scope
-
-  @doc """
-  Subscribes to scoped notifications about any node_metric changes.
-
-  The broadcasted messages match the pattern:
-
-    * {:created, %NodeMetric{}}
-    * {:updated, %NodeMetric{}}
-    * {:deleted, %NodeMetric{}}
-
-  """
-  def subscribe_node_metrics(%Scope{} = scope) do
-    key = scope.user.id
-
-    Phoenix.PubSub.subscribe(RealtimeStateEngine.PubSub, "user:#{key}:node_metrics")
-  end
-
-  defp broadcast_node_metric(%Scope{} = scope, message) do
-    key = scope.user.id
-
-    Phoenix.PubSub.broadcast(RealtimeStateEngine.PubSub, "user:#{key}:node_metrics", message)
-  end
-
-  @doc """
-  Returns the list of node_metrics.
-
-  ## Examples
-
-      iex> list_node_metrics(scope)
-      [%NodeMetric{}, ...]
-
-  """
-  def list_node_metrics(%Scope{} = scope) do
-    Repo.all_by(NodeMetric, user_id: scope.user.id)
-  end
-
-  @doc """
-  Gets a single node_metric.
-
-  Raises `Ecto.NoResultsError` if the Node metric does not exist.
-
-  ## Examples
-
-      iex> get_node_metric!(scope, 123)
-      %NodeMetric{}
-
-      iex> get_node_metric!(scope, 456)
-      ** (Ecto.NoResultsError)
-
-  """
-  def get_node_metric!(%Scope{} = scope, id) do
-    Repo.get_by!(NodeMetric, id: id, user_id: scope.user.id)
-  end
-
-  @doc """
-  Creates a node_metric.
-
-  ## Examples
-
-      iex> create_node_metric(scope, %{field: value})
-      {:ok, %NodeMetric{}}
-
-      iex> create_node_metric(scope, %{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def create_node_metric(%Scope{} = scope, attrs) do
-    with {:ok, node_metric = %NodeMetric{}} <-
-           %NodeMetric{}
-           |> NodeMetric.changeset(attrs, scope)
-           |> Repo.insert() do
-      broadcast_node_metric(scope, {:created, node_metric})
-      {:ok, node_metric}
-    end
-  end
-
-  @doc """
-  Updates a node_metric.
-
-  ## Examples
-
-      iex> update_node_metric(scope, node_metric, %{field: new_value})
-      {:ok, %NodeMetric{}}
-
-      iex> update_node_metric(scope, node_metric, %{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def update_node_metric(%Scope{} = scope, %NodeMetric{} = node_metric, attrs) do
-    true = node_metric.user_id == scope.user.id
-
-    with {:ok, node_metric = %NodeMetric{}} <-
-           node_metric
-           |> NodeMetric.changeset(attrs, scope)
-           |> Repo.update() do
-      broadcast_node_metric(scope, {:updated, node_metric})
-      {:ok, node_metric}
-    end
-  end
-
-  @doc """
-  Deletes a node_metric.
-
-  ## Examples
-
-      iex> delete_node_metric(scope, node_metric)
-      {:ok, %NodeMetric{}}
-
-      iex> delete_node_metric(scope, node_metric)
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def delete_node_metric(%Scope{} = scope, %NodeMetric{} = node_metric) do
-    true = node_metric.user_id == scope.user.id
-
-    with {:ok, node_metric = %NodeMetric{}} <-
-           Repo.delete(node_metric) do
-      broadcast_node_metric(scope, {:deleted, node_metric})
-      {:ok, node_metric}
-    end
-  end
-
-  @doc """
-  Returns an `%Ecto.Changeset{}` for tracking node_metric changes.
-
-  ## Examples
-
-      iex> change_node_metric(scope, node_metric)
-      %Ecto.Changeset{data: %NodeMetric{}}
-
-  """
-  def change_node_metric(%Scope{} = scope, %NodeMetric{} = node_metric, attrs \\ %{}) do
-    true = node_metric.user_id == scope.user.id
-
-    NodeMetric.changeset(node_metric, attrs, scope)
+  @doc "Retorna um changeset vazio para formulários."
+  def change_node_metric(%NodeMetric{} = node_metric, attrs \\ %{}) do
+    NodeMetric.changeset(node_metric, attrs)
   end
 end
