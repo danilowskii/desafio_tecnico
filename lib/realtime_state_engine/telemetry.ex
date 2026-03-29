@@ -78,7 +78,8 @@ defmodule RealtimeStateEngine.Telemetry do
     %NodeMetric{}
     |> NodeMetric.changeset(attrs)
     |> Repo.insert(
-      on_conflict: {:replace, [:status, :total_events_processed, :last_payload, :last_seen_at, :updated_at]},
+      on_conflict:
+        {:replace, [:status, :total_events_processed, :last_payload, :last_seen_at, :updated_at]},
       conflict_target: :node_id
     )
   end

@@ -83,7 +83,11 @@ defmodule RealtimeStateEngine.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind realtime_state_engine", "esbuild realtime_state_engine"],
+      "assets.build": [
+        "compile",
+        "tailwind realtime_state_engine",
+        "esbuild realtime_state_engine"
+      ],
       "assets.deploy": [
         "tailwind realtime_state_engine --minify",
         "esbuild realtime_state_engine --minify",

@@ -11,8 +11,10 @@ defmodule RealtimeStateEngine.Application do
       RealtimeStateEngineWeb.Telemetry,
       RealtimeStateEngine.Repo,
       {Ecto.Migrator,
-       repos: Application.fetch_env!(:realtime_state_engine, :ecto_repos), skip: skip_migrations?()},
-      {DNSCluster, query: Application.get_env(:realtime_state_engine, :dns_cluster_query) || :ignore},
+       repos: Application.fetch_env!(:realtime_state_engine, :ecto_repos),
+       skip: skip_migrations?()},
+      {DNSCluster,
+       query: Application.get_env(:realtime_state_engine, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: RealtimeStateEngine.PubSub},
       # Start a worker by calling: RealtimeStateEngine.Worker.start_link(arg)
       # {RealtimeStateEngine.Worker, arg},

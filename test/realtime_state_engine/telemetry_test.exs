@@ -29,12 +29,16 @@ defmodule RealtimeStateEngine.TelemetryTest do
     end
 
     test "create_node/2 with valid data creates a node" do
-      valid_attrs = %{" machine_identifier": "some  machine_identifier", " location": "some  location"}
+      valid_attrs = %{
+        " machine_identifier": "some  machine_identifier",
+        " location": "some  location"
+      }
+
       scope = user_scope_fixture()
 
       assert {:ok, %Node{} = node} = Telemetry.create_node(scope, valid_attrs)
-      assert node. machine_identifier == "some  machine_identifier"
-      assert node. location == "some  location"
+      assert node.machine_identifier == "some  machine_identifier"
+      assert node.location == "some  location"
       assert node.user_id == scope.user.id
     end
 
@@ -46,11 +50,15 @@ defmodule RealtimeStateEngine.TelemetryTest do
     test "update_node/3 with valid data updates the node" do
       scope = user_scope_fixture()
       node = node_fixture(scope)
-      update_attrs = %{" machine_identifier": "some updated  machine_identifier", " location": "some updated  location"}
+
+      update_attrs = %{
+        " machine_identifier": "some updated  machine_identifier",
+        " location": "some updated  location"
+      }
 
       assert {:ok, %Node{} = node} = Telemetry.update_node(scope, node, update_attrs)
-      assert node. machine_identifier == "some updated  machine_identifier"
-      assert node. location == "some updated  location"
+      assert node.machine_identifier == "some updated  machine_identifier"
+      assert node.location == "some updated  location"
     end
 
     test "update_node/3 with invalid scope raises" do
@@ -97,7 +105,12 @@ defmodule RealtimeStateEngine.TelemetryTest do
     import RealtimeStateEngine.AccountsFixtures, only: [user_scope_fixture: 0]
     import RealtimeStateEngine.TelemetryFixtures
 
-    @invalid_attrs %{" status": nil, " total_events_processed": nil, " last_payload": nil, " last_seen_at": nil}
+    @invalid_attrs %{
+      " status": nil,
+      " total_events_processed": nil,
+      " last_payload": nil,
+      " last_seen_at": nil
+    }
 
     test "list_node_metrics/1 returns all scoped node_metrics" do
       scope = user_scope_fixture()
@@ -113,18 +126,27 @@ defmodule RealtimeStateEngine.TelemetryTest do
       node_metric = node_metric_fixture(scope)
       other_scope = user_scope_fixture()
       assert Telemetry.get_node_metric!(scope, node_metric.id) == node_metric
-      assert_raise Ecto.NoResultsError, fn -> Telemetry.get_node_metric!(other_scope, node_metric.id) end
+
+      assert_raise Ecto.NoResultsError, fn ->
+        Telemetry.get_node_metric!(other_scope, node_metric.id)
+      end
     end
 
     test "create_node_metric/2 with valid data creates a node_metric" do
-      valid_attrs = %{" status": "some  status", " total_events_processed": 42, " last_payload": %{}, " last_seen_at": ~U[2026-03-27 17:52:00Z]}
+      valid_attrs = %{
+        " status": "some  status",
+        " total_events_processed": 42,
+        " last_payload": %{},
+        " last_seen_at": ~U[2026-03-27 17:52:00Z]
+      }
+
       scope = user_scope_fixture()
 
       assert {:ok, %NodeMetric{} = node_metric} = Telemetry.create_node_metric(scope, valid_attrs)
-      assert node_metric. status == "some  status"
-      assert node_metric. total_events_processed == 42
-      assert node_metric. last_payload == %{}
-      assert node_metric. last_seen_at == ~U[2026-03-27 17:52:00Z]
+      assert node_metric.status == "some  status"
+      assert node_metric.total_events_processed == 42
+      assert node_metric.last_payload == %{}
+      assert node_metric.last_seen_at == ~U[2026-03-27 17:52:00Z]
       assert node_metric.user_id == scope.user.id
     end
 
@@ -136,13 +158,21 @@ defmodule RealtimeStateEngine.TelemetryTest do
     test "update_node_metric/3 with valid data updates the node_metric" do
       scope = user_scope_fixture()
       node_metric = node_metric_fixture(scope)
-      update_attrs = %{" status": "some updated  status", " total_events_processed": 43, " last_payload": %{}, " last_seen_at": ~U[2026-03-28 17:52:00Z]}
 
-      assert {:ok, %NodeMetric{} = node_metric} = Telemetry.update_node_metric(scope, node_metric, update_attrs)
-      assert node_metric. status == "some updated  status"
-      assert node_metric. total_events_processed == 43
-      assert node_metric. last_payload == %{}
-      assert node_metric. last_seen_at == ~U[2026-03-28 17:52:00Z]
+      update_attrs = %{
+        " status": "some updated  status",
+        " total_events_processed": 43,
+        " last_payload": %{},
+        " last_seen_at": ~U[2026-03-28 17:52:00Z]
+      }
+
+      assert {:ok, %NodeMetric{} = node_metric} =
+               Telemetry.update_node_metric(scope, node_metric, update_attrs)
+
+      assert node_metric.status == "some updated  status"
+      assert node_metric.total_events_processed == 43
+      assert node_metric.last_payload == %{}
+      assert node_metric.last_seen_at == ~U[2026-03-28 17:52:00Z]
     end
 
     test "update_node_metric/3 with invalid scope raises" do
@@ -158,7 +188,10 @@ defmodule RealtimeStateEngine.TelemetryTest do
     test "update_node_metric/3 with invalid data returns error changeset" do
       scope = user_scope_fixture()
       node_metric = node_metric_fixture(scope)
-      assert {:error, %Ecto.Changeset{}} = Telemetry.update_node_metric(scope, node_metric, @invalid_attrs)
+
+      assert {:error, %Ecto.Changeset{}} =
+               Telemetry.update_node_metric(scope, node_metric, @invalid_attrs)
+
       assert node_metric == Telemetry.get_node_metric!(scope, node_metric.id)
     end
 
@@ -166,7 +199,10 @@ defmodule RealtimeStateEngine.TelemetryTest do
       scope = user_scope_fixture()
       node_metric = node_metric_fixture(scope)
       assert {:ok, %NodeMetric{}} = Telemetry.delete_node_metric(scope, node_metric)
-      assert_raise Ecto.NoResultsError, fn -> Telemetry.get_node_metric!(scope, node_metric.id) end
+
+      assert_raise Ecto.NoResultsError, fn ->
+        Telemetry.get_node_metric!(scope, node_metric.id)
+      end
     end
 
     test "delete_node_metric/2 with invalid scope raises" do

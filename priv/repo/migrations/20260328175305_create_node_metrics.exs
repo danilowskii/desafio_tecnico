@@ -12,7 +12,6 @@ defmodule RealtimeStateEngine.Repo.Migrations.CreateNodeMetrics do
       timestamps(type: :utc_datetime)
     end
 
-
     create unique_index(:node_metrics, [:node_id])
   end
 end

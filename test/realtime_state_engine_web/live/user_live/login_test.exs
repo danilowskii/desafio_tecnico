@@ -27,7 +27,9 @@ defmodule RealtimeStateEngineWeb.UserLive.LoginTest do
 
       assert html =~ "If your email is in our system"
 
-      assert RealtimeStateEngine.Repo.get_by!(RealtimeStateEngine.Accounts.UserToken, user_id: user.id).context ==
+      assert RealtimeStateEngine.Repo.get_by!(RealtimeStateEngine.Accounts.UserToken,
+               user_id: user.id
+             ).context ==
                "login"
     end
 
