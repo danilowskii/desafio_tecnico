@@ -88,4 +88,8 @@ defmodule RealtimeStateEngine.Telemetry do
   def change_node_metric(%NodeMetric{} = node_metric, attrs \\ %{}) do
     NodeMetric.changeset(node_metric, attrs)
   end
+
+  def delete_node_metric(%NodeMetric{} = node_metric) do
+    Repo.delete(node_metric)
+  end
 end

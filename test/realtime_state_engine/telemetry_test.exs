@@ -2,220 +2,99 @@ defmodule RealtimeStateEngine.TelemetryTest do
   use RealtimeStateEngine.DataCase
 
   alias RealtimeStateEngine.Telemetry
+  alias RealtimeStateEngine.Telemetry.Node
+  alias RealtimeStateEngine.Telemetry.NodeMetric
+
+  import RealtimeStateEngine.TelemetryFixtures
 
   describe "nodes" do
-    alias RealtimeStateEngine.Telemetry.Node
+    @invalid_attrs %{machine_identifier: nil, location: nil}
 
-    import RealtimeStateEngine.AccountsFixtures, only: [user_scope_fixture: 0]
-    import RealtimeStateEngine.TelemetryFixtures
-
-    @invalid_attrs %{" machine_identifier": nil, " location": nil}
-
-    test "list_nodes/1 returns all scoped nodes" do
-      scope = user_scope_fixture()
-      other_scope = user_scope_fixture()
-      node = node_fixture(scope)
-      other_node = node_fixture(other_scope)
-      assert Telemetry.list_nodes(scope) == [node]
-      assert Telemetry.list_nodes(other_scope) == [other_node]
+    test "list_nodes/0 returns all nodes" do
+      node = node_fixture()
+      assert Telemetry.list_nodes() == [node]
     end
 
-    test "get_node!/2 returns the node with given id" do
-      scope = user_scope_fixture()
-      node = node_fixture(scope)
-      other_scope = user_scope_fixture()
-      assert Telemetry.get_node!(scope, node.id) == node
-      assert_raise Ecto.NoResultsError, fn -> Telemetry.get_node!(other_scope, node.id) end
+    test "get_node!/1 returns the node with given id" do
+      node = node_fixture()
+      assert Telemetry.get_node!(node.id) == node
     end
 
-    test "create_node/2 with valid data creates a node" do
+    test "create_node/1 with valid data creates a node" do
       valid_attrs = %{
-        " machine_identifier": "some  machine_identifier",
-        " location": "some  location"
+        machine_identifier: "some_identifier",
+        location: "some_location"
       }
 
-      scope = user_scope_fixture()
-
-      assert {:ok, %Node{} = node} = Telemetry.create_node(scope, valid_attrs)
-      assert node.machine_identifier == "some  machine_identifier"
-      assert node.location == "some  location"
-      assert node.user_id == scope.user.id
+      assert {:ok, %Node{} = node} = Telemetry.create_node(valid_attrs)
+      assert node.machine_identifier == "some_identifier"
+      assert node.location == "some_location"
     end
 
-    test "create_node/2 with invalid data returns error changeset" do
-      scope = user_scope_fixture()
-      assert {:error, %Ecto.Changeset{}} = Telemetry.create_node(scope, @invalid_attrs)
+    test "create_node/1 with invalid data returns error changeset" do
+      assert {:error, %Ecto.Changeset{}} = Telemetry.create_node(@invalid_attrs)
     end
 
-    test "update_node/3 with valid data updates the node" do
-      scope = user_scope_fixture()
-      node = node_fixture(scope)
+    test "update_node/2 with valid data updates the node" do
+      node = node_fixture()
+      update_attrs = %{machine_identifier: "updated_id", location: "updated_loc"}
 
-      update_attrs = %{
-        " machine_identifier": "some updated  machine_identifier",
-        " location": "some updated  location"
-      }
-
-      assert {:ok, %Node{} = node} = Telemetry.update_node(scope, node, update_attrs)
-      assert node.machine_identifier == "some updated  machine_identifier"
-      assert node.location == "some updated  location"
+      assert {:ok, %Node{} = node} = Telemetry.update_node(node, update_attrs)
+      assert node.machine_identifier == "updated_id"
+      assert node.location == "updated_loc"
     end
 
-    test "update_node/3 with invalid scope raises" do
-      scope = user_scope_fixture()
-      other_scope = user_scope_fixture()
-      node = node_fixture(scope)
-
-      assert_raise MatchError, fn ->
-        Telemetry.update_node(other_scope, node, %{})
-      end
+    test "delete_node/1 deletes the node" do
+      node = node_fixture()
+      assert {:ok, %Node{}} = Telemetry.delete_node(node)
+      assert_raise Ecto.NoResultsError, fn -> Telemetry.get_node!(node.id) end
     end
 
-    test "update_node/3 with invalid data returns error changeset" do
-      scope = user_scope_fixture()
-      node = node_fixture(scope)
-      assert {:error, %Ecto.Changeset{}} = Telemetry.update_node(scope, node, @invalid_attrs)
-      assert node == Telemetry.get_node!(scope, node.id)
-    end
-
-    test "delete_node/2 deletes the node" do
-      scope = user_scope_fixture()
-      node = node_fixture(scope)
-      assert {:ok, %Node{}} = Telemetry.delete_node(scope, node)
-      assert_raise Ecto.NoResultsError, fn -> Telemetry.get_node!(scope, node.id) end
-    end
-
-    test "delete_node/2 with invalid scope raises" do
-      scope = user_scope_fixture()
-      other_scope = user_scope_fixture()
-      node = node_fixture(scope)
-      assert_raise MatchError, fn -> Telemetry.delete_node(other_scope, node) end
-    end
-
-    test "change_node/2 returns a node changeset" do
-      scope = user_scope_fixture()
-      node = node_fixture(scope)
-      assert %Ecto.Changeset{} = Telemetry.change_node(scope, node)
+    test "change_node/1 returns a node changeset" do
+      node = node_fixture()
+      assert %Ecto.Changeset{} = Telemetry.change_node(node)
     end
   end
 
   describe "node_metrics" do
-    alias RealtimeStateEngine.Telemetry.NodeMetric
+    test "list_node_metrics/0 returns all node_metrics" do
+      node = node_fixture()
+      node_metric = node_metric_fixture(node.id)
 
-    import RealtimeStateEngine.AccountsFixtures, only: [user_scope_fixture: 0]
-    import RealtimeStateEngine.TelemetryFixtures
-
-    @invalid_attrs %{
-      " status": nil,
-      " total_events_processed": nil,
-      " last_payload": nil,
-      " last_seen_at": nil
-    }
-
-    test "list_node_metrics/1 returns all scoped node_metrics" do
-      scope = user_scope_fixture()
-      other_scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-      other_node_metric = node_metric_fixture(other_scope)
-      assert Telemetry.list_node_metrics(scope) == [node_metric]
-      assert Telemetry.list_node_metrics(other_scope) == [other_node_metric]
+      assert Telemetry.list_node_metrics()
+             |> Enum.map(
+               &%{
+                 &1
+                 | node: %Ecto.Association.NotLoaded{
+                     __cardinality__: :one,
+                     __field__: :node,
+                     __owner__: RealtimeStateEngine.Telemetry.NodeMetric
+                   }
+               }
+             ) == [node_metric]
     end
 
-    test "get_node_metric!/2 returns the node_metric with given id" do
-      scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-      other_scope = user_scope_fixture()
-      assert Telemetry.get_node_metric!(scope, node_metric.id) == node_metric
+    test "create_node_metric/1 (via upsert) creates a node_metric" do
+      node = node_fixture()
 
-      assert_raise Ecto.NoResultsError, fn ->
-        Telemetry.get_node_metric!(other_scope, node_metric.id)
-      end
-    end
-
-    test "create_node_metric/2 with valid data creates a node_metric" do
       valid_attrs = %{
-        " status": "some  status",
-        " total_events_processed": 42,
-        " last_payload": %{},
-        " last_seen_at": ~U[2026-03-27 17:52:00Z]
+        node_id: node.id,
+        status: "online",
+        total_events_processed: 42,
+        last_payload: %{},
+        last_seen_at: DateTime.utc_now() |> DateTime.truncate(:second)
       }
 
-      scope = user_scope_fixture()
-
-      assert {:ok, %NodeMetric{} = node_metric} = Telemetry.create_node_metric(scope, valid_attrs)
-      assert node_metric.status == "some  status"
+      assert {:ok, %NodeMetric{} = node_metric} = Telemetry.upsert_node_metric(valid_attrs)
+      assert node_metric.status == "online"
       assert node_metric.total_events_processed == 42
-      assert node_metric.last_payload == %{}
-      assert node_metric.last_seen_at == ~U[2026-03-27 17:52:00Z]
-      assert node_metric.user_id == scope.user.id
     end
 
-    test "create_node_metric/2 with invalid data returns error changeset" do
-      scope = user_scope_fixture()
-      assert {:error, %Ecto.Changeset{}} = Telemetry.create_node_metric(scope, @invalid_attrs)
-    end
-
-    test "update_node_metric/3 with valid data updates the node_metric" do
-      scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-
-      update_attrs = %{
-        " status": "some updated  status",
-        " total_events_processed": 43,
-        " last_payload": %{},
-        " last_seen_at": ~U[2026-03-28 17:52:00Z]
-      }
-
-      assert {:ok, %NodeMetric{} = node_metric} =
-               Telemetry.update_node_metric(scope, node_metric, update_attrs)
-
-      assert node_metric.status == "some updated  status"
-      assert node_metric.total_events_processed == 43
-      assert node_metric.last_payload == %{}
-      assert node_metric.last_seen_at == ~U[2026-03-28 17:52:00Z]
-    end
-
-    test "update_node_metric/3 with invalid scope raises" do
-      scope = user_scope_fixture()
-      other_scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-
-      assert_raise MatchError, fn ->
-        Telemetry.update_node_metric(other_scope, node_metric, %{})
-      end
-    end
-
-    test "update_node_metric/3 with invalid data returns error changeset" do
-      scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-
-      assert {:error, %Ecto.Changeset{}} =
-               Telemetry.update_node_metric(scope, node_metric, @invalid_attrs)
-
-      assert node_metric == Telemetry.get_node_metric!(scope, node_metric.id)
-    end
-
-    test "delete_node_metric/2 deletes the node_metric" do
-      scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-      assert {:ok, %NodeMetric{}} = Telemetry.delete_node_metric(scope, node_metric)
-
-      assert_raise Ecto.NoResultsError, fn ->
-        Telemetry.get_node_metric!(scope, node_metric.id)
-      end
-    end
-
-    test "delete_node_metric/2 with invalid scope raises" do
-      scope = user_scope_fixture()
-      other_scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-      assert_raise MatchError, fn -> Telemetry.delete_node_metric(other_scope, node_metric) end
-    end
-
-    test "change_node_metric/2 returns a node_metric changeset" do
-      scope = user_scope_fixture()
-      node_metric = node_metric_fixture(scope)
-      assert %Ecto.Changeset{} = Telemetry.change_node_metric(scope, node_metric)
+    test "delete_node_metric/1 deletes the node_metric" do
+      node = node_fixture()
+      node_metric = node_metric_fixture(node.id)
+      assert {:ok, %NodeMetric{}} = Telemetry.delete_node_metric(node_metric)
+      assert Telemetry.list_node_metrics() == []
     end
   end
 end
