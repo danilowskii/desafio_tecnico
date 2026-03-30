@@ -19,6 +19,8 @@ defmodule RealtimeStateEngine.Application do
       # Start a worker by calling: RealtimeStateEngine.Worker.start_link(arg)
       # {RealtimeStateEngine.Worker, arg},
       # Start to serve requests, typically the last entry
+      RealtimeStateEngine.Telemetry.TelemetryServer,
+      RealtimeStateEngine.Telemetry.WriteBehindWorker,
       RealtimeStateEngineWeb.Endpoint
     ]
 

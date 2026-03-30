@@ -20,6 +20,13 @@ defmodule RealtimeStateEngine.Telemetry do
     Repo.all(Node)
   end
 
+  def get_or_create_node(machine_identifier) do
+    case get_node_by_identifier(machine_identifier) do
+      nil -> create_node(%{machine_identifier: machine_identifier})
+      node -> {:ok, node}
+    end
+  end
+
   @doc "Busca um sensor pelo ID. Lança exceção se não existir."
   def get_node!(id), do: Repo.get!(Node, id)
 

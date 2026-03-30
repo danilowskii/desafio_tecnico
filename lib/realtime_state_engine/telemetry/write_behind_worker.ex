@@ -1,0 +1,58 @@
+defmodule RealtimeStateEngine.Telemetry.WriteBehindWorker do
+  use GenServer
+
+  def start_link(opts \\ []) do
+    GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+  end
+
+  # Isso inicia o GenServer, e agenda o primeiro flush.
+  @impl true
+  def init(_opts) do
+    schedule_flush()
+    {:ok, %{last_flush_at: nil, total_flushed: 0}}
+  end
+
+  # Função privada para agendar o proximo flush, a cada 5s
+  defp schedule_flush() do
+    Process.send_after(self(), :flush, 5_000)
+  end
+
+  # Recebe o flush, pega os dados do ETS e processa. Apos isso, agenda o proximo flush
+  @impl true
+  def handle_info(:flush, state) do
+    new_state =
+      case :ets.whereis(:w_core_telemetry_cache) do
+        :undefined ->
+          state
+
+        _ ->
+          entries = :ets.tab2list(:w_core_telemetry_cache)
+          flush_entries(entries, state)
+      end
+
+    schedule_flush()
+    {:noreply, new_state}
+  end
+
+  # Se a tabela estiver vazia, retorna apenas o estado atual
+  defp flush_entries([], state), do: state
+
+  # Processa as entradas do ETS, e atualiza no banco
+  defp flush_entries(entries, state) do
+    Enum.each(entries, fn {node_id, status, payload, count, timestamp} ->
+      RealtimeStateEngine.Telemetry.upsert_node_metric(%{
+        node_id: node_id,
+        status: status,
+        last_payload: payload,
+        last_seen_at: DateTime.truncate(timestamp, :second),
+        total_events_processed: count
+      })
+    end)
+
+    %{
+      state
+      | last_flush_at: DateTime.utc_now(),
+        total_flushed: state.total_flushed + length(entries)
+    }
+  end
+end
