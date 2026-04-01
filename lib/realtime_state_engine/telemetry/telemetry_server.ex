@@ -43,4 +43,17 @@ defmodule RealtimeStateEngine.Telemetry.TelemetryServer do
 
     {:noreply, state}
   end
+
+  def list_all_states do
+    :ets.tab2list(:w_core_telemetry_cache)
+    |> Enum.map(fn {node_id, status, payload, count, timestamp} ->
+      %{
+        machine_identifier: node_id,
+        status: status,
+        payload: payload,
+        count: count,
+        timestamp: timestamp
+      }
+    end)
+  end
 end

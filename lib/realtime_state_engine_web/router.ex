@@ -24,9 +24,10 @@ defmodule RealtimeStateEngineWeb.Router do
   end
 
   # Other scopes may use custom stacks.
-  # scope "/api", RealtimeStateEngineWeb do
-  #   pipe_through :api
-  # end
+  scope "/api", RealtimeStateEngineWeb do
+    pipe_through :api
+    post "/ingest", IngestController, :create
+  end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:realtime_state_engine, :dev_routes) do
@@ -53,6 +54,7 @@ defmodule RealtimeStateEngineWeb.Router do
     live_session :require_authenticated_user,
       on_mount: [{RealtimeStateEngineWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
+      live "/dashboard", DashboardLive.Index, :index
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
     end
 

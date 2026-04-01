@@ -1,0 +1,11 @@
+<div class="p-6 bg-slate-900 min-h-screen">
+  <h1 class="text-3xl font-bold text-slate-100 mb-8 tracking-tight">
+    Planta 42 — Sala de Controle W-Core
+  </h1>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <%= for node <- @nodes do %>
+      <.card node={node} />
+    <% end %>
+  </div>
+</div>
