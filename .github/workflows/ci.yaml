@@ -60,5 +60,8 @@ jobs:
 
       - name: Verify Image
         run: |
-          # Testa se o binário dentro do container inicia sem crashar
-          docker run --rm -e SECRET_KEY_BASE="test_secret_key_base_at_least_64_characters_long_for_phx_gen" -e DATABASE_PATH="/tmp/test.db" w-core:test bin/realtime_state_engine help
+          # Testa se o binário inicia e responde à versão corretamente
+          docker run --rm \
+            -e SECRET_KEY_BASE="test_secret_key_base_at_least_64_characters_long_for_phx_gen" \
+            -e DATABASE_PATH="/tmp/test.db" \
+            w-core:test bin/realtime_state_engine version
