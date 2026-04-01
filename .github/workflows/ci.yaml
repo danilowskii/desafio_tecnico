@@ -42,3 +42,23 @@ jobs:
 
       - name: Run tests
         run: mix test
+
+  docker_build_check:
+    name: Docker Build Validation
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Image
+        run: |
+          docker build -t w-core:test .
+
+      - name: Verify Image
+        run: |
+          # Testa se o binário dentro do container inicia sem crashar
+          docker run --rm -e SECRET_KEY_BASE="test_secret_key_base_at_least_64_characters_long_for_phx_gen" -e DATABASE_PATH="/tmp/test.db" w-core:test bin/realtime_state_engine help
