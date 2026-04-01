@@ -5,7 +5,7 @@
 ![Elixir](https://img.shields.io/badge/Elixir-1.18.3-purple?logo=elixir)
 ![Phoenix](https://img.shields.io/badge/Phoenix-LiveView-orange?logo=phoenixframework)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite)
-![CI](https://img.shields.io/github/actions/workflow/status/SEU_USER/SEU_REPO/ci.yml?label=CI&logo=github)
+![CI](https://img.shields.io/github/actions/workflow/status/danilowskii/realtime_state_engine/ci.yaml?label=CI&logo=github)
 ![Tests](https://img.shields.io/badge/Tests-123%20passing-brightgreen)
 
 ---
@@ -204,10 +204,10 @@ mix test
 
 ### Teste de Caos
 
-O teste de integração injeta **10.000 eventos concorrentes** e prova via asserções:
+O teste de integração injeta **100.000 eventos concorrentes** e prova via asserções:
 
 ```
-✓ ETS não perdeu nenhum evento (count == 10_000)
+✓ ETS não perdeu nenhum evento (count == 100_000)
 ✓ Sem condição de corrida (GenServer serializa via ping/call)
 ✓ SQLite sincronizou corretamente via Write-Behind
 ```
@@ -219,7 +219,7 @@ O teste de integração injeta **10.000 eventos concorrentes** e prova via asser
 O projeto utiliza GitHub Actions com pipeline automático em cada push e pull request.
 
 ```yaml
-# .github/workflows/ci.yml
+# .github/workflows/ci.yaml
 - Checkout do código
 - Setup Elixir + Erlang via ASDF
 - Cache de dependências
@@ -229,36 +229,6 @@ O projeto utiliza GitHub Actions com pipeline automático em cada push e pull re
 ```
 
 O badge de CI no topo deste README reflete o estado atual da branch `main`.
-
----
-
-## Estrutura do Projeto
-
-```
-lib/
-├── realtime_state_engine/
-│   ├── accounts/           # Domínio de autenticação (phx.gen.auth)
-│   ├── telemetry/
-│   │   ├── telemetry_server.ex     # GenServer principal de ingestão
-│   │   ├── write_behind_worker.ex  # Worker assíncrono de persistência
-│   │   ├── node.ex                 # Schema Ecto — sensores
-│   │   └── node_metric.ex          # Schema Ecto — estado consolidado
-│   └── telemetry.ex        # Contexto público do domínio
-├── realtime_state_engine_web/
-│   ├── components/
-│   │   └── node_card.ex    # Componente HEEx reutilizável
-│   ├── controllers/
-│   │   └── ingest_controller.ex    # Endpoint REST de ingestão
-│   └── live/
-│       └── dashboard_live/ # Dashboard em tempo real
-docs/
-└── drafts/
-    ├── step-1-foundation.md
-    ├── step-2-otp-ets.md
-    ├── step-3-liveview-ds.md
-    ├── step-4-tests.md
-    └── step-5-infra-arch.md
-```
 
 ---
 
