@@ -38,15 +38,22 @@ defmodule RealtimeStateEngine.Telemetry.WriteBehindWorker do
   defp flush_entries([], state), do: state
 
   # Processa as entradas do ETS, e atualiza no banco
+  # No WriteBehindWorker.ex
   defp flush_entries(entries, state) do
-    Enum.each(entries, fn {node_id, status, payload, count, timestamp} ->
-      RealtimeStateEngine.Telemetry.upsert_node_metric(%{
-        node_id: node_id,
-        status: status,
-        last_payload: payload,
-        last_seen_at: DateTime.truncate(timestamp, :second),
-        total_events_processed: count
-      })
+    Enum.each(entries, fn {node_id, _machine_identifier, status, payload, count, timestamp} ->
+      # Mude de: RealtimeStateEngine.Telemetry.upsert_node_metric(...)
+      # Para:
+      RealtimeStateEngine.Repo.insert!(
+        %RealtimeStateEngine.Telemetry.NodeMetric{
+          node_id: node_id,
+          status: status,
+          last_payload: payload,
+          last_seen_at: DateTime.truncate(timestamp, :second),
+          total_events_processed: count
+        },
+        on_conflict: {:replace, [:status, :total_events_processed, :last_payload, :last_seen_at]},
+        conflict_target: :node_id
+      )
     end)
 
     %{
@@ -54,5 +61,17 @@ defmodule RealtimeStateEngine.Telemetry.WriteBehindWorker do
       | last_flush_at: DateTime.utc_now(),
         total_flushed: state.total_flushed + length(entries)
     }
+  end
+
+  def flush_sync do
+    GenServer.call(__MODULE__, :flush_sync, 10_000)
+  end
+
+  @impl true
+  def handle_call(:flush_sync, _from, state) do
+    entries = :ets.tab2list(:w_core_telemetry_cache)
+    new_state = flush_entries(entries, state)
+    IO.inspect(entries)
+    {:reply, :ok, new_state}
   end
 end
