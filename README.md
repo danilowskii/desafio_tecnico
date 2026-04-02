@@ -5,7 +5,7 @@
 ![Elixir](https://img.shields.io/badge/Elixir-1.18.3-purple?logo=elixir)
 ![Phoenix](https://img.shields.io/badge/Phoenix-LiveView-orange?logo=phoenixframework)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite)
-![CI](https://img.shields.io/github/actions/workflow/status/danilowskii/realtime_state_engine/ci.yaml?label=CI&logo=github)
+![CI](https://img.shields.io/github/actions/workflow/status/danilowskii/desafio_tecnico/ci.yaml?label=CI&logo=github)
 ![Tests](https://img.shields.io/badge/Tests-123%20passing-brightgreen)
 
 ---
